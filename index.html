@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>نظام إدارة السوبر ماركت</title>
+    <style>
+        :root {
+            --main: #2c3e50;
+            --green: #27ae60;
+            --light: #f4f7f6;
+            --border: #cbd5e1;
+        }
+
+        body {
+            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+            background: var(--light);
+            margin: 0;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: auto;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 1.25rem;
+            color: var(--main);
+        }
+
+        .form-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            width: 150px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--main);
+        }
+
+        .live-profit-preview {
+            background: #e8f8f5;
+            border: 1px dashed var(--green);
+            padding: 11px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            color: var(--green);
+            font-size: 0.95rem;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.95rem;
+            transition: background 0.2s;
+        }
+
+        .btn-add {
+            background: var(--main);
+            color: white;
+        }
+
+        .btn-add:hover {
+            background: #1a252f;
+        }
+
+        .btn-pay {
+            background: var(--green);
+            color: white;
+            width: 100%;
+            font-size: 1.2rem;
+            margin-top: 20px;
+            padding: 14px;
+        }
+
+        .btn-pay:hover {
+            background: #219653;
+        }
+
+        /* شبكة مربعات المنتجات */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        /* تصميم الكارت المربع */
+        .product-item {
+            background: white;
+            border: 1px solid #e2e8f0;
+            padding: 16px;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .product-item:hover {
+            border-color: var(--green);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 12px rgba(0,0,0,0.06);
+        }
+
+        .product-item b {
+            font-size: 1rem;
+            color: var(--main);
+            display: block;
+            margin-bottom: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .product-item .price {
+            color: var(--green);
+            font-weight: 700;
+            font-size: 1.15rem;
+            margin-bottom: 4px;
+        }
+
+        .product-item .stock-label {
+            font-size: 0.8rem;
+            color: #64748b;
+            background: #f1f5f9;
+            padding: 2px 8px;
+            border-radius: 12px;
+            display: inline-block;
+        }
+
+        .cart-list-container {
+            min-height: 250px;
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .cart-empty {
+            text-align: center;
+            color: #94a3b8;
+            padding-top: 50px;
+            font-style: italic;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #edf2f7;
+            font-weight: 600;
+        }
+
+        .cart-item-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cart-item-sub {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .total-section {
+            font-size: 1.4rem;
+            font-weight: bold;
+            border-top: 2px dashed #e2e8f0;
+            padding-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        
+        <div class="main-content">
+            
+            <div class="card">
+                <h2>إضافة منتج جديد للمخزن</h2>
+                <div class="form-container">
+                    <input type="text" id="pName" placeholder="اسم المنتج" />
+                    <input type="number" id="pPrice" placeholder="سعر الشراء الكلي" oninput="calculateLiveProfit()" />
+                    <input type="number" id="pSellPrice" placeholder="سعر بيع القطعة" oninput="calculateLiveProfit()" />
+                    <input type="number" id="pStock" placeholder="الكمية الكلية" oninput="calculateLiveProfit()" />
+                    
+                    <div class="live-profit-preview">
+                        مكسب القطعة: <span id="liveProfit">0</span> ج.م
+                    </div>
+
+                    <button class="btn btn-add" onclick="saveProduct()">
+                        حفظ في جوجل شيت
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>المخزن الحالي (اضغط على المربع للبيع الفوري)</h2>
+                <div id="productsDisplay" class="product-grid">جاري تحميل المنتجات من جوجل شيت...</div>
+            </div>
+        </div>
+
+        <div class="card" style="position: sticky; top: 20px; height: fit-content;">
+            <h2>فاتورة الكاشير الحالية</h2>
+            <div id="cartList" class="cart-list-container">
+                <div class="cart-empty">السلة فارغة. اضغط على مربعات المنتجات لإضافتها</div>
+            </div>
+            
+            <div class="total-section">
+                <span>الإجمالي الصافي:</span>
+                <span style="color: var(--main);"><span id="grandTotal">0</span> ج.م</span>
+            </div>
+            
+            <button class="btn btn-pay" onclick="confirmSale()">
+                تأكيد العملية وخصم المخزن
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        const API = "https://script.google.com/macros/s/AKfycby6u9nwb_MTYtoaYWegczApnJ6VPXzfBWaeTNnwc6H2i2XxBGmYUk_0h9wF0l9lNALhxQ/exec";
+        let cart = [];
+        let globalStock = [];
+
+        // دالة لتشغيل السيستم عند تحميل الصفحة
+        window.onload = function() {
+            // 1. استرجاع الفاتورة المحفوظة محلياً لو موجودة
+            const savedCart = localStorage.getItem("current_cart");
+            if (savedCart) {
+                cart = JSON.parse(savedCart);
+                renderCart();
+            }
+            // 2. جلب حالة المخزن من جوجل شيت
+            fetchStock();
+        };
+
+        // حساب مكسب القطعة الواحدة الصافي اللحظي
+        function calculateLiveProfit() {
+            const buyPrice = parseFloat(document.getElementById("pPrice").value);
+            const sellPrice = parseFloat(document.getElementById("pSellPrice").value);
+            const stock = parseFloat(document.getElementById("pStock").value);
+
+            if (!isNaN(buyPrice) && !isNaN(sellPrice) && !isNaN(stock) && stock > 0) {
+                const unitWholesale = buyPrice / stock; 
+                const unitProfit = sellPrice - unitWholesale; 
+                document.getElementById("liveProfit").innerText = Math.round(unitProfit);
+            } else {
+                document.getElementById("liveProfit").innerText = "0";
+            }
+        }
+
+        // جلب البيانات من جوجل شيت وعرضها مربعات
+        async function fetchStock() {
+            try {
+                const res = await fetch(API);
+                const data = await res.json();
+                globalStock = data;
+                
+                const display = document.getElementById("productsDisplay");
+                if (data.length === 0) {
+                    display.innerHTML = "<div>لا توجد منتجات مسجلة حالياً في الشيت.</div>";
+                    return;
+                }
+
+                display.innerHTML = data.map((row) => `
+                    <div class="product-item" onclick="addToCart('${row[1]}', ${row[3]})">
+                        <b>${row[1]}</b>
+                        <div class="price">${Math.round(row[3])} ج.م</div>
+                        <span class="stock-label">متاح: ${row[4]} ق</span>
+                    </div>
+                `).join("");
+            } catch (err) {
+                document.getElementById("productsDisplay").innerText = "حدث خطأ أثناء الاتصال بجوجل شيت.";
+            }
+        }
+
+        // إضافة منتج جديد وحفظه
+        async function saveProduct() {
+            const name = document.getElementById("pName").value.trim();
+            const buy = parseFloat(document.getElementById("pPrice").value);
+            const sell = parseFloat(document.getElementById("pSellPrice").value);
+            const stock = parseInt(document.getElementById("pStock").value);
+            const profit = parseFloat(document.getElementById("liveProfit").innerText);
+
+            if (!name || isNaN(buy) || isNaN(sell) || isNaN(stock)) {
+                return alert("برجاء إكمال كافة بيانات المنتج أولاً.");
+            }
+
+            await fetch(API, {
+                method: "POST",
+                body: JSON.stringify({
+                    action: "add",
+                    name,
+                    price: buy,
+                    sellPrice: sell,
+                    stock,
+                    profit: profit 
+                }),
+            });
+
+            alert("تمت إضافة المنتج بنجاح وتحديث جوجل شيت!");
+            
+            document.getElementById("pName").value = "";
+            document.getElementById("pPrice").value = "";
+            document.getElementById("pSellPrice").value = "";
+            document.getElementById("pStock").value = "";
+            document.getElementById("liveProfit").innerText = "0";
+            
+            fetchStock();
+        }
+
+        // إضافة المنتج المختار للفاتورة
+        function addToCart(name, price) {
+            const itemRow = globalStock.find(r => r[1] === name);
+            const unitProfit = itemRow ? (parseFloat(itemRow[5]) || 0) : 0;
+
+            const item = cart.find((i) => i.name === name);
+            if (item) {
+                item.quantity++;
+            } else {
+                cart.push({ name, price, unitProfit, quantity: 1 });
+            }
+            
+            // حفظ السلة المحدثة في التخزين المحلي فوراً
+            localStorage.setItem("current_cart", JSON.stringify(cart));
+            renderCart();
+        }
+
+        // تحديث واجهة الفاتورة وحساب الإجمالي
+        function renderCart() {
+            const list = document.getElementById("cartList");
+            if (cart.length === 0) {
+                list.innerHTML = `<div class="cart-empty">السلة فارغة. اضغط على مربعات المنتجات لإضافتها</div>`;
+                document.getElementById("grandTotal").innerText = "0";
+                return;
+            }
+
+            list.innerHTML = cart.map((i) => `
+                <div class="cart-item">
+                    <div class="cart-item-info">
+                        <span>${i.name} (x${i.quantity})</span>
+                        <span class="cart-item-sub">سعر القطعة: ${Math.round(i.price)} ج.م</span>
+                    </div>
+                    <div>${Math.round(i.price * i.quantity)} ج.م</div>
+                </div>
+            `).join("");
+            
+            const total = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+            document.getElementById("grandTotal").innerText = Math.round(total);
+        }
+
+        // تأكيد عملية البيع وإظهار الإجمالي والمكسب عند التقفيل
+        async function confirmSale() {
+            if (cart.length === 0) return;
+
+            const finalTotal = cart.reduce((s, i) => s + (i.price * i.quantity), 0);
+            const finalProfit = cart.reduce((s, i) => s + (i.unitProfit * i.quantity), 0);
+
+            const btn = document.querySelector(".btn-pay");
+            btn.innerText = "جاري ترحيل الفاتورة...";
+            btn.disabled = true;
+
+            await fetch(API, {
+                method: "POST",
+                body: JSON.stringify({ action: "sell", items: cart }),
+            });
+
+            alert(`تم إتمام الفاتورة بنجاح! \n\n💰 إجمالي الحساب: ${Math.round(finalTotal)} ج.م \n📈 صافي مكسب الفاتورة: ${Math.round(finalProfit)} ج.م`);
+
+            // مسح الفاتورة الحالية من التخزين المحلي تماماً بعد إتمام البيع بنجاح
+            localStorage.removeItem("current_cart");
+            
+            cart = [];
+            renderCart();
+            fetchStock();
+            btn.innerText = "تأكيد العملية وخصم المخزن";
+            btn.disabled = false;
+        }
+    </script>
+</body>
+
+</html>
